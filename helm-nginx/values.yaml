@@ -1,0 +1,14 @@
+replicaCount: 3
+
+service:
+  type: ClusterIP
+  ports:
+    http: 80
+
+tls:
+  enabled: false
+
+networkPolicy:
+  enabled: false
+
+resourcesPreset: nano

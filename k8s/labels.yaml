@@ -1,0 +1,46 @@
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nginx
+  namespace: labels
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: hcl
+      version: stable
+  template:
+    metadata:
+      labels:
+        app: hcl
+        version: stable
+    spec:
+      containers:
+        - name: nginx
+          image: nginx:1.28
+          ports:
+            - containerPort: 80
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nginx-canary
+  namespace: labels
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: hcl
+      version: canary
+  template:
+    metadata:
+      labels:
+        app: hcl
+        version: canary
+    spec:
+      containers:
+        - name: nginx
+          image: nginx:1.28
+          ports:
+            - containerPort: 80
