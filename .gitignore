@@ -1,4 +1,11 @@
 
+.terraform/
+*.tfstate
+*.tfstate.*
+*.pem
+*.tfplan
+crash.log
+
 # Terraform working directory
 **/.terraform/*
 
