@@ -5,7 +5,17 @@ on:
   push:
     branches:
       - main
+
   workflow_dispatch:
+    inputs:
+      action:
+        description: "Choose Terraform operation"
+        required: true
+        type: choice
+        default: apply
+        options:
+          - apply
+          - destroy
 
 permissions:
   contents: read
@@ -17,39 +27,14 @@ concurrency:
 
 jobs:
   terraform:
-    name: Deploy EKS Infrastructure
+    name: Terraform EKS Deployment
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Get OIDC Token
-        id: get_token
-        run: |
-          TOKEN=$(curl -sS \
-            -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
-            "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=sts.amazonaws.com" \
-            | jq -r '.value')
-          echo "::add-mask::$TOKEN"
-          echo "token=$TOKEN" >> "$GITHUB_OUTPUT"
-
-      - name: Debug OIDC Claims
-        env:
-          OIDC_TOKEN: ${{ steps.get_token.outputs.token }}
-        run: |
-          python3 -c '
-          import os, json, base64
-          token = os.environ["OIDC_TOKEN"]
-          payload = token.split(".")[1]
-          payload += "=" * (-len(payload) % 4)
-          claims = json.loads(base64.urlsafe_b64decode(payload))
-          print("Issuer:", claims.get("iss"))
-          print("Audience:", claims.get("aud"))
-          print("Subject:", claims.get("sub"))
-          '
-
-      - name: Configure AWS Credentials using OIDC
+      - name: Configure AWS Credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ vars.AWS_ROLE_ARN }}
@@ -72,9 +57,18 @@ jobs:
       - name: Terraform Validate
         run: terraform validate
 
-      - name: Terraform Plan
+      - name: Terraform Plan - Apply
+        if: github.event_name == 'push' || inputs.action == 'apply'
         run: terraform plan -input=false -out=tfplan
 
+      - name: Terraform Plan - Destroy
+        if: github.event_name == 'workflow_dispatch' && inputs.action == 'destroy'
+        run: terraform plan -destroy -input=false -out=tfplan
+
       - name: Terraform Apply
+        if: github.event_name == 'push' || inputs.action == 'apply'
         run: terraform apply -input=false -auto-approve tfplan
 
+      - name: Terraform Destroy
+        if: github.event_name == 'workflow_dispatch' && inputs.action == 'destroy'
+        run: terraform apply -input=false -auto-approve tfplan
