@@ -57,18 +57,31 @@ jobs:
       - name: Terraform Validate
         run: terraform validate
 
+      # APPLY PLAN
       - name: Terraform Plan - Apply
         if: github.event_name == 'push' || inputs.action == 'apply'
         run: terraform plan -input=false -out=tfplan
 
+      # DESTROY PLAN
       - name: Terraform Plan - Destroy
         if: github.event_name == 'workflow_dispatch' && inputs.action == 'destroy'
         run: terraform plan -destroy -input=false -out=tfplan
 
+      # APPLY INFRASTRUCTURE
       - name: Terraform Apply
         if: github.event_name == 'push' || inputs.action == 'apply'
         run: terraform apply -input=false -auto-approve tfplan
 
+      # DESTROY INFRASTRUCTURE
       - name: Terraform Destroy
         if: github.event_name == 'workflow_dispatch' && inputs.action == 'destroy'
         run: terraform apply -input=false -auto-approve tfplan
+
+      # WORKFLOW SUMMARY
+      - name: Terraform Operation Summary
+        if: always()
+        run: |
+          echo "## Terraform EKS CI-CD" >> $GITHUB_STEP_SUMMARY
+          echo "Operation: ${{ github.event_name == 'push' && 'APPLY' || inputs.action }}" >> $GITHUB_STEP_SUMMARY
+          echo "Branch: ${{ github.ref_name }}" >> $GITHUB_STEP_SUMMARY
+          echo "Workflow Status: ${{ job.status }}" >> $GITHUB_STEP_SUMMARY
