@@ -5,6 +5,7 @@
 *.pem
 *.tfplan
 crash.log
+java-app-files.zip
 
 # Terraform working directory
 **/.terraform/*
