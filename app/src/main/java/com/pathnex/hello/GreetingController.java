@@ -18,6 +18,6 @@ public class GreetingController {
 
     @GetMapping("/health")
     public String health() {
-        return "UP";
+        return "Im UP and Running !!!!";
     }
 }
