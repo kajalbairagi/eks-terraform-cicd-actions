@@ -31,7 +31,7 @@ kind: Service
 metadata:
   name: hello-eks
 spec:
-  type: LoadBalancer
+  type: NodePort
   selector:
     app: hello-eks
   ports:
